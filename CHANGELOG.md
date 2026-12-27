@@ -2,6 +2,25 @@
 
 All notable changes to postkitty are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0](https://github.com/mertkayacs/postkitty/compare/v1.4.0...v1.5.0) (2026-12-27)
+
+
+### Features
+
+* **cli:** add trim and cover options to make ([#110](https://github.com/mertkayacs/postkitty/issues/110)) ([98ea1f0](https://github.com/mertkayacs/postkitty/commit/98ea1f0024b86419fd362393a45996e5d0d0f6f7)), closes [#30](https://github.com/mertkayacs/postkitty/issues/30)
+
+
+### Bug Fixes
+
+* **scan:** clear alt text for replaced inputs ([#107](https://github.com/mertkayacs/postkitty/issues/107)) ([4884dac](https://github.com/mertkayacs/postkitty/commit/4884dac5e0a239b1830f7880875434833e9f3dd0)), closes [#104](https://github.com/mertkayacs/postkitty/issues/104)
+* show the kept file after a failed redo ([#108](https://github.com/mertkayacs/postkitty/issues/108)) ([6e53721](https://github.com/mertkayacs/postkitty/commit/6e53721954949bda8e02352b9cdeaff1262cbb00)), closes [#105](https://github.com/mertkayacs/postkitty/issues/105)
+* **video:** flag a different render shape for outside clips ([#102](https://github.com/mertkayacs/postkitty/issues/102)) ([2646060](https://github.com/mertkayacs/postkitty/commit/264606087cb6348c174a4c4edc246feda76fdcc2)), closes [#96](https://github.com/mertkayacs/postkitty/issues/96)
+
+
+### Documentation
+
+* **tools:** document the output folder fallback ([#109](https://github.com/mertkayacs/postkitty/issues/109)) ([4a65e3e](https://github.com/mertkayacs/postkitty/commit/4a65e3e42c9fadb4846df801770c730586ba66c3)), closes [#106](https://github.com/mertkayacs/postkitty/issues/106)
+
 ## [1.4.0](https://github.com/mertkayacs/postkitty/compare/v1.3.0...v1.4.0) (2026-12-27)
 
 
