@@ -415,11 +415,37 @@ def target_dims(target: dict) -> tuple[int, int]:
     return (width, height) if width > 0 and height > 0 else (16, 9)
 
 
+def target_media(target: dict, ctx: Ctx) -> tuple[str, bool]:
+    """The target's file, or an existing kept file from an earlier pass."""
+    if file_rel := target.get("file") or "":
+        return file_rel, False
+    kept = target.get("kept") or ""
+    if kept and (ctx.job_dir / kept).is_file():
+        return kept, True
+    return "", False
+
+
+def kept_frame(kept: str, kind: Any, ctx: Ctx) -> dict:
+    """The size and cover of a kept file, read from disk: a failed redo stores neither."""
+    picture = Path(kept)
+    if kind == "video":
+        picture = picture.with_name(f"{picture.stem}_cover.jpg")
+    try:
+        with Image.open(ctx.job_dir / picture) as image:
+            width, height = _upright(image).size
+    except Exception:
+        return {}
+    return {"width": width, "height": height,
+            "cover": picture.as_posix() if kind == "video" else None}
+
+
 def media_html(target: dict, ctx: Ctx, alt: str, overlay: str = "") -> str:
     """One media frame with the target's exact aspect; previews are never cropped."""
-    width, height = target_dims(target)
     kind = target.get("kind")
-    file_rel = target.get("file") or ""
+    file_rel, is_kept = target_media(target, ctx)
+    if is_kept:
+        target = {**target, **kept_frame(file_rel, kind, ctx)}
+    width, height = target_dims(target)
     cover_rel = target.get("cover")
     style = f"--ar: {width} / {height}; --ar-n: {width / height:.5f}"
     label = target_label(target)
@@ -432,15 +458,18 @@ def media_html(target: dict, ctx: Ctx, alt: str, overlay: str = "") -> str:
                                                ctx.max_side, ctx.quality)
             if cover_rel:
                 ctx.seen_posters.add(cover_rel)
+            poster_alt = (f"Poster frame (previous passing result), {label}"
+                          if is_kept else f"Poster frame, {label}")
             img = (f'<img src="{esc(poster)}" width="{width}" height="{height}" '
-                   f'alt="Poster frame, {esc(label)}">' if poster else "")
+                   f'alt="{esc(poster_alt)}">' if poster else "")
             return f'<div class="frame video" style="{style}">{img}{PLAY_SVG}{overlay}</div>'
         mime = mimetypes.guess_type(file_rel)[0] or "video/mp4"
         poster_attr = f' poster="{esc(cover_rel)}"' if cover_rel else ""
+        video_label = f"{label} video (previous passing result)" if is_kept else f"{label} video"
         return (
             f'<div class="frame video" style="{style}">'
             f'<video controls muted playsinline preload="metadata"{poster_attr} '
-            f'aria-label="{esc(label)} video">'
+            f'aria-label="{esc(video_label)}">'
             f'<source src="{esc(file_rel)}" type="{esc(mime)}"></video>{overlay}</div>'
         )
     if kind == "image" and file_rel and (ctx.job_dir / file_rel).is_file():
@@ -448,10 +477,11 @@ def media_html(target: dict, ctx: Ctx, alt: str, overlay: str = "") -> str:
                                      ctx.quality) if ctx.inline else file_rel)
         if not src:
             return f'<div class="frame" style="{style}">{overlay}</div>'
+        fallback_alt = f"Previous passing result, {label}" if is_kept else f"Preview, {label}"
         return (
             f'<div class="frame image" style="{style}">'
             f'<img src="{esc(src)}" width="{width}" height="{height}" '
-            f'alt="{esc(alt or "Preview, " + label)}" loading="lazy">{overlay}</div>'
+            f'alt="{esc(alt or fallback_alt)}" loading="lazy">{overlay}</div>'
         )
     return f'<div class="frame" style="{style}">{overlay}</div>'
 
@@ -607,9 +637,9 @@ def repairs_html(repairs: list[dict]) -> str:
 def build_card(target: dict, ctx: Ctx) -> str:
     checks = target.get("checks") or []
     status = effective_status(target)
-    file_rel = target.get("file") or ""
+    media_rel, is_kept = target_media(target, ctx)
     alt = (ctx.alt_texts.get(target.get("id"))
-           or ctx.alt_texts.get(os.path.basename(file_rel)) or "")
+           or ctx.alt_texts.get(os.path.basename(media_rel)) or "")
 
     hard = [c for c in checks if c.get("hard") and c.get("status") == "fail"]
     banner = ""
@@ -620,14 +650,20 @@ def build_card(target: dict, ctx: Ctx) -> str:
     bands = safe_area_bands(target)
     toggle = ('<button type="button" class="btn tiny safe-toggle" aria-pressed="false" data-toggle-safe-area>'
               'Show safe area</button>' if bands else "")
+    kept_html = (
+        f'<p class="alt"><b>Previous passing result</b> Showing kept file {esc(media_rel)}.</p>'
+        if is_kept else ""
+    )
     note = layout_note(target.get("layout") or {})
     note_html = f'<p class="note">{esc(note)}</p>' if note else ""
     reason = str(target.get("reason") or "").strip()
     reason_html = f'<p class="note">{esc(reason)}</p>' if reason else ""
     alt_html = f'<p class="alt"><b>Alt text</b> {esc(alt)}</p>' if alt else ""
     actions = []
-    if file_rel:
-        actions.append(f'<a class="btn" href="{esc(file_rel)}" aria-label="Open {esc(target_label(target))}">Open</a>')
+    if media_rel:
+        open_label = (f"Open previous passing result for {target_label(target)}"
+                      if is_kept else f"Open {target_label(target)}")
+        actions.append(f'<a class="btn" href="{esc(media_rel)}" aria-label="{esc(open_label)}">Open</a>')
     actions.append(adjust_html(target, ctx))
     actions.append('<span class="hermes-status" role="status"></span>')
 
@@ -639,7 +675,7 @@ def build_card(target: dict, ctx: Ctx) -> str:
         '<div class="info">'
         f'{banner}'
         f'<div class="specs"><span class="dims">{esc(spec_line(target, ctx))}</span>{pill(status)}</div>'
-        f'{note_html}{reason_html}{repairs_html(target.get("repairs") or [])}{alt_html}{checks_html(checks)}'
+        f'{kept_html}{note_html}{reason_html}{repairs_html(target.get("repairs") or [])}{alt_html}{checks_html(checks)}'
         f'<div class="actions">{"".join(actions)}</div>'
         '</div></div></article>'
     )

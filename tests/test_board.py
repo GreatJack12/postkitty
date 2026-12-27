@@ -321,6 +321,71 @@ def test_missing_media_file_gets_an_empty_frame(tmp_path):
     assert 'href="ready/linkedin/image.jpg"' in html
 
 
+def test_failed_redo_uses_existing_kept_file_and_ignores_missing_kept(tmp_path):
+    job_dir = tmp_path / "job"
+    manifest = _manifest(job_dir)
+    _make_image(job_dir / "ready" / "x" / "image.jpg", (1600, 900), "green")
+    manifest["targets"] = [
+        {
+            "id": "x_image", "platform": "x", "kind": "image", "status": "failed",
+            "input": "in1", "file": None, "kept": "ready/x/image.jpg",
+            "layout": {"mode": "crop", "note": ""},
+            "reason": "could not be rendered: focus person is not present",
+            "checks": [], "repairs": [],
+        },
+        {
+            "id": "instagram_reel", "platform": "instagram", "kind": "video", "status": "failed",
+            "input": "in1", "file": None, "kept": "ready/instagram/reel.mp4",
+            "layout": {"mode": "crop", "note": ""},
+            "reason": "could not be rendered: focus person is not present",
+            "checks": [], "repairs": [],
+        },
+        {
+            "id": "linkedin_image", "platform": "linkedin", "kind": "image", "status": "failed",
+            "input": "in1", "file": None, "kept": "ready/linkedin/missing.jpg",
+            "layout": {"mode": "crop", "note": ""},
+            "reason": "could not be rendered: missing",
+            "checks": [], "repairs": [],
+        },
+    ]
+    paths = write_board(job_dir, manifest)
+    for key in ("board", "board_inline"):
+        html = Path(paths[key]).read_text(encoding="utf-8")
+        assert '<span class="num">3</span><span class="lbl">failed</span>' in html.split("</header>", 1)[0]
+        cards = {
+            card.split('<div class="plabel">', 1)[1].split("</div>", 1)[0]: card.split("</article>", 1)[0]
+            for card in html.split('<article class="card">')[1:]
+        }
+        image_card = cards["X · Image"]
+        assert '<span class="pill failed">' in image_card and "Failed</span>" in image_card
+        assert "Previous passing result" in image_card
+        assert "--ar: 1600 / 900;" in image_card
+        assert 'href="ready/x/image.jpg"' in image_card
+        assert 'aria-label="Open previous passing result for X · Image"' in image_card
+        if key == "board":
+            assert '<img src="ready/x/image.jpg"' in image_card
+        else:
+            assert '<img src="data:image/jpeg;base64,' in image_card
+
+        video_card = cards["Instagram · Reel"]
+        assert '<span class="pill failed">' in video_card and "Failed</span>" in video_card
+        assert "Previous passing result" in video_card
+        assert 'href="ready/instagram/reel.mp4"' in video_card
+        assert 'aria-label="Open previous passing result for Instagram · Reel"' in video_card
+        assert '<div class="frame video" style="--ar: 1080 / 1920;' in video_card
+        if key == "board":
+            assert '<source src="ready/instagram/reel.mp4" type="video/mp4">' in video_card
+            assert 'poster="ready/instagram/reel_cover.jpg"' in video_card
+        else:
+            assert '<img src="data:image/jpeg;base64,' in video_card and 'class="play"' in video_card
+
+        missing_card = cards["LinkedIn · Image"]
+        assert '<span class="pill failed">' in missing_card and "Failed</span>" in missing_card
+        assert "Previous passing result" not in missing_card
+        assert "missing.jpg" not in missing_card
+        assert "<img" not in missing_card and "<video" not in missing_card and ">Open</a>" not in missing_card
+
+
 def test_write_board_handles_empty_job(tmp_path):
     job_dir = tmp_path / "job"
     manifest = {"schema": "postkitty.manifest/1", "job": "empty",

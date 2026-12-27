@@ -151,7 +151,7 @@ A target with the status `failed` did not pass a required check, and the repairs
 | The duration is below its minimum | The clip is shorter than the platform accepts. Use a longer clip or leave that platform out. |
 | The duration, the file size or the bitrate exceeds its maximum | Ask for a shorter trim. `/postkitty tiktok` shows the limits of one platform. |
 
-When a redo fails, the earlier file that passed stays in `ready/`, and the result names it under `kept`.
+When a redo fails, the earlier file that passed stays in `ready/`, the result names it under `kept`, `hermes postkitty redo` prints it beside the failure reason, and the review board card shows it as the previous passing result while remaining Failed.
 
 ## Other messages
 

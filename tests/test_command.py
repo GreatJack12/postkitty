@@ -336,6 +336,24 @@ def test_cli_redo_calls_pipeline_redo_and_prints_row(out_dir, capsys, monkeypatc
     assert "x_image" in lines[0] and status in lines[0] and expected in lines[0]
 
 
+@pytest.mark.parametrize("detail_key,detail", [
+    ("reason", "could not be rendered: focus person is not present"),
+    ("problems", ["Too large."]),
+])
+def test_cli_redo_prints_kept_file_beside_failure_detail(out_dir, capsys, monkeypatch, detail_key, detail):
+    from postkitty.engine import pipeline
+
+    monkeypatch.setattr(pipeline, "redo", lambda args: {
+        "targets": [{"target": "x_image", "status": "failed", detail_key: detail, "kept": "ready/x/image.jpg"}],
+    })
+    assert cli.run(parse("redo", "job-1", "x_image", "--layout", "pad")) == 1
+    lines = capsys.readouterr().out.splitlines()
+    expected = "; ".join(detail) if isinstance(detail, list) else detail
+    assert len(lines) == 1
+    assert "x_image" in lines[0] and "failed" in lines[0]
+    assert expected in lines[0] and "kept ready/x/image.jpg" in lines[0]
+
+
 def test_cli_redo_forwards_focus_and_captions(out_dir, capsys, monkeypatch):
     from postkitty.engine import pipeline
 

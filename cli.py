@@ -119,6 +119,10 @@ def _check(args: argparse.Namespace) -> int:
 
 def _print_target(row: dict) -> None:
     detail = row.get("file") or row.get("reason") or "; ".join(row.get("problems", []))
+    kept = row.get("kept")
+    if kept and not row.get("file"):
+        note = f"kept {kept}"
+        detail = f"{detail} ({note})" if detail else note
     print(f"{row['target']:<20} {row['status']:<10} {detail}")
 
 
