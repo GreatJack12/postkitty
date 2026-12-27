@@ -287,3 +287,4 @@ button.chip[aria-pressed="true"] { outline: 2px solid var(--pk-accent); outline-
   border-radius: 8px; padding: 6px 10px;
 }
 .filter-empty { color: var(--pk-muted); font-size: 14px; margin-top: 12px; }
+.card[hidden], .copy-card[hidden] { display: none; }

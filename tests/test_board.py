@@ -393,6 +393,7 @@ def test_write_board_handles_empty_job(tmp_path):
     paths = write_board(job_dir, manifest)
     for key in ("board", "board_inline", "contact"):
         assert Path(paths[key]).is_file()
+    assert Path(paths["contact"]).stat().st_size > 0
 
 
 def test_board_includes_status_and_platform_filters(tmp_path):
@@ -423,7 +424,6 @@ def test_board_includes_status_and_platform_filters(tmp_path):
         assert '<option value="x">X</option>' in html
         assert '<option value="linkedin">LinkedIn</option>' in html
         assert 'class="filter-empty" hidden>No matching cards.</p>' in html
-    assert Path(paths["contact"]).stat().st_size > 0
 
 
 HOSTILE = '<script>alert("x")</script> & "quotes" \'single\' <img src=x onerror=alert(1)> Üç 写真'
